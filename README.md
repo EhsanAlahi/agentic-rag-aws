@@ -4,11 +4,11 @@ A question-answering service that reads files, PDFs and web pages and answers **
 
 ## Architecture
 
-![Agentic RAG Q&A: AWS-native target architecture](docs/images/architecture.jpg)
+![Agentic RAG Q&A: AWS-native target architecture](docs/images/architecture.png)
 
 ## Flow 1: ingesting a document
 
-![Ingesting a document](docs/images/flow-ingest.jpg)
+![Ingesting a document](docs/images/flow-ingest.png)
 
 1. **Add content:** a user uploads a file, pastes text or submits a URL. The load balancer terminates HTTPS.
 2. **Fetch and de-duplicate:** URLs are downloaded through the NAT gateway, and private addresses are refused. A SHA-256 hash skips documents that are already indexed.
@@ -19,14 +19,14 @@ A question-answering service that reads files, PDFs and web pages and answers **
 
 ## Flow 2: answering a question
 
-![Answering a question](docs/images/flow-answer.jpg)
+![Answering a question](docs/images/flow-answer.png)
 
 - **Agentic mode:** plans up to three lookup queries, runs a hybrid search (k-NN vectors + BM25 keywords), reflects on whether the passages answer the question, searches again if needed, then streams an answer citing numbered sources. This takes 3–4 LLM calls.
 - **Fast mode:** searches with the question as asked and makes one LLM call.
 
 ## Components
 
-![Components and where they live in the code](docs/images/components.jpg)
+![Components and where they live in the code](docs/images/components.png)
 
 ## Repository layout
 
@@ -55,9 +55,17 @@ docs/images/
 | Task IAM role + Secrets Manager | No long-lived AWS credentials. Provider keys are injected into the task at start-up |
 | Raised ALB idle timeout | Streamed answers are not cut off |
 
-## Cost and cleanup
+## Security and implementation notes
 
-OpenSearch Serverless has a minimum hourly charge even when idle. Tear the stack down when you finish testing.
+![Security and implementation notes, and task IAM role permissions](docs/images/security-notes.png)
+
+Tasks run in private subnets across two or more Availability Zones, and the ALB is the only public entry point. VPC endpoints for S3, Bedrock, OpenSearch Serverless, Secrets Manager and ECR keep AWS traffic off the internet. The task IAM role is scoped to the documents prefix, the Titan embedding model and the one OpenSearch collection.
+
+## Technology and cost
+
+![Technology and cost model by layer](docs/images/technology-cost.png)
+
+OpenSearch Serverless bills a minimum number of OCU-hours even when idle, which makes it the largest fixed cost. Disable standby replicas for dev/test collections, and tear the stack down when you finish testing.
 
 ## Author
 
